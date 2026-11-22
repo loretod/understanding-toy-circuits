@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two switches, two ways to type</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #F6F8FB;
+    --surface: #FFFFFF;
+    --ink: #1B2533;
+    --muted: #4A5668;
+    --line: #CDD5E0;
+    --signal: #FFC629;
+    --on-signal: #1B2533;
+    --accent: #0B6E6E;
+    --on-accent: #FFFFFF;
+    --done: #2E7D4F;
+    --warn: #9A3412;
+    --tint: #E9EEF5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --paper: #121821;
+      --surface: #1A222E;
+      --ink: #E8EDF3;
+      --muted: #A7B2C1;
+      --line: #334052;
+      --accent: #4FC1BC;
+      --on-accent: #0E1A1A;
+      --done: #6FCF97;
+      --warn: #FDBA74;
+      --tint: #232D3B;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 1.25rem;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 0.5rem; }
+  h2 { font-size: 1.3rem; margin: 0; }
+  p { margin: 0 0 0.75rem; max-width: 65ch; }
+  .intro { color: var(--muted); margin-bottom: 1.5rem; }
+  .target { color: var(--ink); font-weight: 700; }
+
+  .words { border: 0; padding: 0; margin: 0 0 1.5rem; }
+  .words legend { font-weight: 700; padding: 0; margin-bottom: 0.5rem; }
+  .word-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .word-option { position: relative; }
+  .word-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .word-option label {
+    display: inline-flex; align-items: baseline; gap: 0.4rem;
+    min-height: 2.75rem; padding: 0.55rem 1rem;
+    border: 2px solid var(--line); border-radius: 999px;
+    background: var(--surface); cursor: pointer; font-weight: 700;
+  }
+  .word-option label span { font-weight: 400; color: var(--muted); font-size: 0.9rem; }
+  .word-option input:checked + label { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  .word-option input:checked + label span { color: var(--on-accent); }
+  .word-option input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .words-note { font-size: 0.95rem; color: var(--muted); margin: 0.5rem 0 0; }
+
+  .challenge {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .challenge-head {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    justify-content: space-between; gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .step { color: var(--accent); font-weight: 700; margin-right: 0.4rem; }
+  .stats { display: flex; gap: 1.25rem; font-variant-numeric: tabular-nums; }
+  .stats div { color: var(--muted); }
+  .stats strong { color: var(--ink); font-size: 1.2rem; margin-left: 0.3rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; color: var(--muted); margin: 0.25rem 0 1rem; }
+  kbd {
+    font-family: inherit; font-weight: 700; color: var(--ink);
+    border: 1px solid var(--line); border-bottom-width: 3px;
+    border-radius: 6px; padding: 0.05rem 0.45rem; background: var(--tint);
+  }
+
+  /* Typed word slots */
+  .typed { display: flex; gap: 0.4rem; margin: 0 0 1rem; }
+  .slot {
+    width: 2.6rem; height: 3rem; display: grid; place-items: center;
+    border: 2px dashed var(--line); border-radius: 8px;
+    font-size: 1.5rem; font-weight: 700;
+  }
+  .slot.filled { border-style: solid; border-color: var(--done); color: var(--done); }
+  .slot.next { border-color: var(--ink); border-style: solid; }
+
+  /* Switch zone */
+  .zone {
+    position: relative;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 1rem;
+    background: var(--paper);
+    outline: none;
+  }
+  .zone:focus-visible, .zone:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
+  .zone-hint {
+    margin: 0 0 0.75rem; font-weight: 700; color: var(--accent);
+  }
+  .zone:focus .zone-hint { visibility: hidden; }
+  .zone.complete .zone-hint { visibility: hidden; }
+
+  /* Scanning grid */
+  .grid { display: flex; flex-direction: column; gap: 0.4rem; }
+  .row {
+    display: flex; gap: 0.4rem; padding: 0.3rem;
+    border: 3px solid transparent; border-radius: 10px;
+  }
+  .row.scan { border-color: var(--signal); background: color-mix(in srgb, var(--signal) 22%, transparent); }
+  .key {
+    flex: 1 1 0; min-width: 2.75rem; height: 3rem;
+    display: grid; place-items: center;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface); font-size: 1.3rem; font-weight: 700;
+  }
+  .key.scan { background: var(--signal); color: var(--on-signal); border-color: var(--on-signal); box-shadow: 0 0 0 2px var(--on-signal); }
+  .key.spacer { visibility: hidden; }
+
+  /* Morse */
+  .refs { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 1rem; }
+  .ref {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.5rem 0.85rem; border: 2px solid var(--line); border-radius: 10px;
+    background: var(--surface);
+  }
+  .ref.current { border-color: var(--ink); }
+  .ref.done { border-color: var(--done); opacity: 0.7; }
+  .ref-letter { font-size: 1.4rem; font-weight: 700; min-width: 1.2rem; }
+  .pattern { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .dot, .dash { display: inline-block; height: 0.8rem; background: currentColor; border-radius: 999px; }
+  .dot { width: 0.8rem; }
+  .dash { width: 2.2rem; }
+  .tape {
+    min-height: 3.5rem; display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; background: var(--tint); margin-bottom: 0.6rem;
+  }
+  .tape .dot { height: 1.2rem; width: 1.2rem; }
+  .tape .dash { height: 1.2rem; width: 3.2rem; }
+  .tape .pattern { gap: 0.6rem; }
+  .tape-empty { color: var(--muted); }
+  .pause-setting {
+    border-left: 4px solid var(--accent);
+    padding: 0.25rem 0 0.25rem 1rem;
+    margin: 0 0 1.25rem;
+  }
+  .pause-setting-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .pause-setting label { font-weight: 700; }
+  .pause-setting output { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pause-setting input[type=range] { width: 100%; max-width: 28rem; margin: 0.5rem 0 0; accent-color: var(--accent); height: 2rem; }
+  .pause-ends { display: flex; justify-content: space-between; max-width: 28rem; font-size: 0.9rem; color: var(--muted); margin-bottom: 0.5rem; }
+  .pause-setting p { font-size: 0.95rem; color: var(--muted); margin: 0; }
+  .pause-setting input[type=range]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .pause-track { height: 6px; border-radius: 3px; background: var(--tint); overflow: hidden; margin-bottom: 0.25rem; }
+  .pause-bar { height: 100%; width: 0; background: var(--accent); }
+  .pause-bar.run { animation: fill var(--pause) linear forwards; }
+  @keyframes fill { from { width: 0; } to { width: 100%; } }
+  .pause-label { font-size: 0.9rem; color: var(--muted); margin: 0; }
+
+  /* On-screen switches */
+  .switches { display: flex; gap: 0.75rem; margin-top: 1rem; }
+  .switch {
+    flex: 1; min-height: 3.25rem; border-radius: 999px;
+    border: 2px solid var(--accent); background: var(--surface); color: var(--ink);
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
+  .switch.primary { background: var(--accent); color: var(--on-accent); }
+  .switch:disabled { opacity: 0.45; cursor: default; }
+
+  .status { min-height: 1.5rem; margin: 0.75rem 0 0; font-weight: 700; }
+  .status.ok { color: var(--done); }
+  .status.warn { color: var(--warn); }
+  .note { font-size: 0.95rem; color: var(--muted); margin-top: 0.75rem; }
+
+  .reset {
+    margin-top: 0.75rem; font: inherit; font-weight: 700;
+    background: none; border: none; color: var(--accent);
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0.25rem 0;
+  }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  /* Results */
+  .results {
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    padding: 1.5rem;
+    border: 0; border-top: 6px solid var(--signal);
+    border-radius: 14px;
+    background: var(--surface); color: var(--ink);
+    box-shadow: 0 20px 50px rgba(15, 25, 40, 0.35);
+  }
+  .results::backdrop { background: rgba(15, 25, 40, 0.55); }
+  .results h2 { font-size: 1.5rem; outline: none; }
+  .results-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+  .results-actions .switch { flex: 1 1 10rem; padding: 0 1.25rem; }
+  .reopen {
+    width: 100%; min-height: 3.25rem; margin-bottom: 1.5rem;
+    border: 2px solid var(--accent); border-radius: 999px;
+    background: var(--surface); color: var(--ink);
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
+  .reopen[hidden] { display: none; }
+  table { border-collapse: collapse; width: 100%; max-width: 30rem; margin: 0.75rem 0 1rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 400; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  @media (max-width: 480px) {
+    body { padding: 0.75rem; }
+    .challenge { padding: 1rem; }
+    .key { min-width: 2.2rem; font-size: 1.1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pause-bar.run { animation-timing-function: steps(4, end); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Two switches, two ways to type</h1>
+  <p class="intro">Type the word <span class="target" data-word></span> twice. Your <kbd>Space</kbd> bar and <kbd>Enter</kbd> key are your two switches. The counter starts with your first press, so take a moment to read each challenge first.</p>
+
+  <fieldset class="words">
+    <legend>Choose a word to type</legend>
+    <div class="word-options" id="word-options"></div>
+    <p class="words-note">Changing the word starts both challenges again.</p>
+  </fieldset>
+
+  <!-- Challenge 1: scanning -->
+  <section class="challenge" aria-labelledby="scan-title">
+    <div class="challenge-head">
+      <h2 id="scan-title"><span class="step">1</span>Scanning keyboard</h2>
+      <div class="stats" aria-label="Scanning keyboard results">
+        <div>Presses <strong id="scan-presses">0</strong></div>
+        <div>Time <strong id="scan-time">0.0 s</strong></div>
+      </div>
+    </div>
+    <p>Press <kbd>Space</kbd> to move the yellow highlight and <kbd>Enter</kbd> to choose. First choose the row, then the letter.</p>
+    <div class="typed" id="scan-typed" aria-hidden="true"></div>
+    <div class="zone" id="scan-zone" tabindex="0" role="group"
+         aria-label="Scanning keyboard. Space moves the highlight, Enter chooses."
+         aria-describedby="scan-live">
+      <p class="zone-hint">Click or tap here, then use Space and Enter.</p>
+      <div class="grid" id="scan-grid" aria-hidden="true"></div>
+      <div class="switches">
+        <button class="switch" type="button" tabindex="-1" data-act="next">Next (Space)</button>
+        <button class="switch primary" type="button" tabindex="-1" data-act="select">Select (Enter)</button>
+      </div>
+    </div>
+    <p class="status" id="scan-status" role="status"></p>
+    <p class="sr-only" id="scan-live" aria-live="polite" aria-atomic="true"></p>
+    <p class="note">Went past your letter? Keep pressing Space beyond the end of the row to go back to choosing rows.</p>
+    <button class="reset" type="button" id="scan-reset">Try challenge 1 again</button>
+  </section>
+
+  <!-- Challenge 2: Morse -->
+  <section class="challenge" aria-labelledby="morse-title">
+    <div class="challenge-head">
+      <h2 id="morse-title"><span class="step">2</span>Morse code</h2>
+      <div class="stats" aria-label="Morse code results">
+        <div>Presses <strong id="morse-presses">0</strong></div>
+        <div>Time <strong id="morse-time">0.0 s</strong></div>
+      </div>
+    </div>
+    <p>Press <kbd>Space</kbd> for a dot and <kbd>Enter</kbd> for a dash. Stop pressing after each letter and it’s typed for you. Here’s the code for each letter you need:</p>
+    <div class="refs" id="morse-refs"></div>
+    <div class="pause-setting">
+      <div class="pause-setting-head">
+        <label for="pause-slider">Letter pause</label>
+        <output id="pause-value" for="pause-slider">1.5 seconds</output>
+      </div>
+      <input type="range" id="pause-slider" min="500" max="4000" step="250" value="1500"
+             aria-describedby="pause-help">
+      <div class="pause-ends" aria-hidden="true"><span>Shorter</span><span>Longer</span></div>
+      <p id="pause-help">Morse code has no “letter finished” button. Instead, Morse Key waits after your last dot or dash, and when that time runs out, it types the letter. A longer pause gives more time between presses, which helps if pressing takes effort. A shorter pause types faster, but if you’re too slow mid-letter, it can split one letter into two.</p>
+    </div>
+    <div class="typed" id="morse-typed" aria-hidden="true"></div>
+    <div class="zone" id="morse-zone" tabindex="0" role="group"
+         aria-label="Morse code keyboard. Space sends a dot, Enter sends a dash."
+         aria-describedby="morse-live">
+      <p class="zone-hint">Click or tap here, then use Space and Enter.</p>
+      <div class="tape" id="morse-tape" aria-hidden="true"><span class="tape-empty">Your dots and dashes appear here</span></div>
+      <div class="pause-track" aria-hidden="true"><div class="pause-bar" id="morse-bar"></div></div>
+      <p class="pause-label" id="morse-pause-label">When the bar fills, your letter is typed.</p>
+      <div class="switches">
+        <button class="switch" type="button" tabindex="-1" data-act="next">Dot (Space)</button>
+        <button class="switch primary" type="button" tabindex="-1" data-act="select">Dash (Enter)</button>
+      </div>
+    </div>
+    <p class="status" id="morse-status" role="status"></p>
+    <p class="sr-only" id="morse-live" aria-live="polite" aria-atomic="true"></p>
+    <button class="reset" type="button" id="morse-reset">Try challenge 2 again</button>
+  </section>
+
+  <button class="reopen" type="button" id="results-open" hidden>See how they compare</button>
+
+  <dialog class="results" id="results" aria-labelledby="results-title">
+    <h2 id="results-title" tabindex="-1">How they compare</h2>
+    <table>
+      <thead><tr><th scope="col">Challenge</th><th scope="col">Presses</th><th scope="col">Time</th></tr></thead>
+      <tbody>
+        <tr><td>Scanning keyboard</td><td id="r-scan-p"></td><td id="r-scan-t"></td></tr>
+        <tr><td>Morse code</td><td id="r-morse-p"></td><td id="r-morse-t"></td></tr>
+      </tbody>
+    </table>
+    <p id="r-summary"></p>
+    <p>Speed isn’t everything. Which method was easier to keep track of, and which would suit the person you’re building for?</p>
+    <div class="results-actions">
+      <button class="switch primary" type="button" id="results-another">Try another word</button>
+      <button class="switch" type="button" id="results-close">Close</button>
+    </div>
+  </dialog>
+</main>
+
+<script>
+(function () {
+  // Settings from the URL: ?word=hi&pause=1500
+  var params = new URLSearchParams(location.search);
+  var WORDS = ['hi', 'yes', 'help', 'water', 'thanks', 'goodbye'];
+  var WORD = (params.get('word') || 'hi').toLowerCase().replace(/[^a-z]/g, '').slice(0, 12) || 'hi';
+  if (WORDS.indexOf(WORD) === -1) WORDS.unshift(WORD); // keep a custom ?word= as an option
+  var PAUSE = Math.min(4000, Math.max(500, parseInt(params.get('pause'), 10) || 1500));
+
+  var MORSE = {
+    a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..',
+    j: '.---', k: '-.-', l: '.-..', m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.',
+    s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..'
+  };
+  var DECODE = {};
+  Object.keys(MORSE).forEach(function (k) { DECODE[MORSE[k]] = k; });
+
+  var ROWS = [
+    ['a', 'b', 'c', 'd', 'e', 'f'],
+    ['g', 'h', 'i', 'j', 'k', 'l'],
+    ['m', 'n', 'o', 'p', 'q', 'r'],
+    ['s', 't', 'u', 'v', 'w', 'x'],
+    ['y', 'z']
+  ];
+
+  function showWord() {
+    document.querySelectorAll('[data-word]').forEach(function (el) { el.textContent = WORD; });
+  }
+  showWord();
+  document.documentElement.style.setProperty('--pause', PAUSE + 'ms');
+
+  function $(id) { return document.getElementById(id); }
+
+  function patternEl(code) {
+    var span = document.createElement('span');
+    span.className = 'pattern';
+    span.setAttribute('aria-label', code.split('').map(function (c) { return c === '.' ? 'dot' : 'dash'; }).join(' '));
+    code.split('').forEach(function (c) {
+      var i = document.createElement('i');
+      i.className = c === '.' ? 'dot' : 'dash';
+      span.appendChild(i);
+    });
+    return span;
+  }
+  function spoken(code) { return code.split('').map(function (c) { return c === '.' ? 'dot' : 'dash'; }).join(' '); }
+
+  function renderTyped(el, typed) {
+    el.innerHTML = '';
+    for (var i = 0; i < WORD.length; i++) {
+      var s = document.createElement('span');
+      s.className = 'slot' + (i < typed.length ? ' filled' : i === typed.length ? ' next' : '');
+      s.textContent = i < typed.length ? typed[i] : '';
+      el.appendChild(s);
+    }
+  }
+
+  // Press counter and timer
+  function Stats(prefix) {
+    this.pEl = $(prefix + '-presses');
+    this.tEl = $(prefix + '-time');
+    this.reset();
+  }
+  Stats.prototype.reset = function () {
+    clearInterval(this.tick);
+    this.presses = 0; this.start = null; this.elapsed = 0; this.done = false;
+    this.render();
+  };
+  Stats.prototype.press = function () {
+    var self = this;
+    if (this.start === null) {
+      this.start = performance.now();
+      this.tick = setInterval(function () { self.elapsed = performance.now() - self.start; self.render(); }, 100);
+    }
+    this.presses++;
+    this.render();
+  };
+  Stats.prototype.finish = function () {
+    clearInterval(this.tick);
+    this.elapsed = performance.now() - this.start;
+    this.done = true;
+    this.render();
+  };
+  Stats.prototype.seconds = function () { return (this.elapsed / 1000).toFixed(1); };
+  Stats.prototype.render = function () {
+    this.pEl.textContent = this.presses;
+    this.tEl.textContent = this.seconds() + ' s';
+  };
+
+  // Wire a switch zone: Space = first action, Enter = second action
+  function wireZone(zone, onNext, onSelect) {
+    zone.addEventListener('keydown', function (e) {
+      if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) onNext();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!e.repeat) onSelect();
+      }
+    });
+    zone.querySelectorAll('.switch').forEach(function (btn) {
+      btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      btn.addEventListener('click', function (e) {
+        if (e.detail === 0) return; // ignore keyboard-generated clicks
+        zone.focus();
+        (btn.dataset.act === 'next' ? onNext : onSelect)();
+      });
+    });
+  }
+  function setSwitches(zone, enabled) {
+    zone.querySelectorAll('.switch').forEach(function (b) { b.disabled = !enabled; });
+    zone.classList.toggle('complete', !enabled);
+  }
+  function setStatus(el, text, kind) {
+    el.textContent = text;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  // ---------- Challenge 1: scanning ----------
+  var scanStats = new Stats('scan');
+  var scanZone = $('scan-zone'), scanGrid = $('scan-grid');
+  var scan;
+
+  ROWS.forEach(function (row) {
+    var r = document.createElement('div');
+    r.className = 'row';
+    row.forEach(function (letter) {
+      var k = document.createElement('span');
+      k.className = 'key';
+      k.textContent = letter.toUpperCase();
+      r.appendChild(k);
+    });
+    for (var i = row.length; i < 6; i++) {
+      var sp = document.createElement('span');
+      sp.className = 'key spacer';
+      r.appendChild(sp);
+    }
+    scanGrid.appendChild(r);
+  });
+
+  function scanReset() {
+    scan = { mode: 'row', row: 0, key: 0, typed: '' };
+    scanStats.reset();
+    setSwitches(scanZone, true);
+    setStatus($('scan-status'), '');
+    $('scan-live').textContent = '';
+    scanRender();
+    checkResults();
+  }
+  function scanRender() {
+    var rows = scanGrid.children;
+    for (var r = 0; r < rows.length; r++) {
+      rows[r].classList.toggle('scan', scan.mode === 'row' && r === scan.row && !scanStats.done);
+      var keys = rows[r].children;
+      for (var k = 0; k < keys.length; k++) {
+        keys[k].classList.toggle('scan', scan.mode === 'key' && r === scan.row && k === scan.key);
+      }
+    }
+    renderTyped($('scan-typed'), scan.typed);
+  }
+  function scanAnnounce() {
+    var row = ROWS[scan.row];
+    $('scan-live').textContent = scan.mode === 'row'
+      ? 'Row ' + row[0].toUpperCase() + ' to ' + row[row.length - 1].toUpperCase()
+      : row[scan.key].toUpperCase();
+  }
+  function scanNext() {
+    if (scanStats.done) return;
+    scanStats.press();
+    if (scan.mode === 'row') {
+      scan.row = (scan.row + 1) % ROWS.length;
+    } else {
+      scan.key++;
+      if (scan.key >= ROWS[scan.row].length) scan.mode = 'row';
+    }
+    scanRender(); scanAnnounce();
+  }
+  function scanSelect() {
+    if (scanStats.done) return;
+    scanStats.press();
+    if (scan.mode === 'row') {
+      scan.mode = 'key'; scan.key = 0;
+      scanRender(); scanAnnounce();
+      return;
+    }
+    var letter = ROWS[scan.row][scan.key];
+    var expected = WORD[scan.typed.length];
+    scan.mode = 'row'; scan.row = 0;
+    if (letter === expected) {
+      scan.typed += letter;
+      if (scan.typed === WORD) {
+        scanStats.finish();
+        lastZone = scanZone;
+        setSwitches(scanZone, false);
+        setStatus($('scan-status'), 'Done! You typed “' + WORD + '” in ' + scanStats.presses + ' presses and ' + scanStats.seconds() + ' seconds.', 'ok');
+        scanRender();
+        checkResults();
+        return;
+      }
+      setStatus($('scan-status'), 'You typed ' + letter.toUpperCase() + '. Next: ' + WORD[scan.typed.length].toUpperCase() + '.', 'ok');
+    } else {
+      setStatus($('scan-status'), 'You chose ' + letter.toUpperCase() + '. The next letter is ' + expected.toUpperCase() + '.', 'warn');
+    }
+    scanRender(); scanAnnounce();
+  }
+  wireZone(scanZone, scanNext, scanSelect);
+  $('scan-reset').addEventListener('click', function () { scanReset(); scanZone.focus(); });
+
+  // ---------- Challenge 2: Morse ----------
+  var morseStats = new Stats('morse');
+  var morseZone = $('morse-zone'), tape = $('morse-tape'), bar = $('morse-bar');
+  var morse;
+
+  function buildRefs() {
+    var refs = $('morse-refs');
+    refs.innerHTML = '';
+    var seen = {};
+    WORD.split('').forEach(function (letter, i) {
+      var card = document.createElement('div');
+      card.className = 'ref';
+      card.dataset.index = i;
+      var l = document.createElement('span');
+      l.className = 'ref-letter';
+      l.textContent = letter.toUpperCase();
+      card.appendChild(l);
+      card.appendChild(patternEl(MORSE[letter]));
+      refs.appendChild(card);
+      seen[letter] = true;
+    });
+  }
+  function morseReset() {
+    clearTimeout(morse && morse.timer);
+    morse = { buf: '', typed: '', timer: null };
+    morseStats.reset();
+    setSwitches(morseZone, true);
+    setStatus($('morse-status'), '');
+    $('morse-live').textContent = '';
+    bar.classList.remove('run');
+    morseRender();
+    checkResults();
+  }
+  function morseRender() {
+    tape.innerHTML = '';
+    if (morse.buf) tape.appendChild(patternEl(morse.buf));
+    else {
+      var e = document.createElement('span');
+      e.className = 'tape-empty';
+      e.textContent = 'Your dots and dashes appear here';
+      tape.appendChild(e);
+    }
+    renderTyped($('morse-typed'), morse.typed);
+    document.querySelectorAll('#morse-refs .ref').forEach(function (card) {
+      var i = +card.dataset.index;
+      card.classList.toggle('done', i < morse.typed.length);
+      card.classList.toggle('current', i === morse.typed.length && !morseStats.done);
+    });
+  }
+  function morseSend(symbol) {
+    if (morseStats.done) return;
+    morseStats.press();
+    morse.buf += symbol;
+    morseRender();
+    $('morse-live').textContent = symbol === '.' ? 'dot' : 'dash';
+    clearTimeout(morse.timer);
+    bar.classList.remove('run');
+    void bar.offsetWidth; // restart animation
+    bar.classList.add('run');
+    morse.timer = setTimeout(morseCommit, PAUSE);
+  }
+  function morseCommit() {
+    bar.classList.remove('run');
+    var code = morse.buf;
+    var letter = DECODE[code];
+    var expected = WORD[morse.typed.length];
+    morse.buf = '';
+    if (letter === expected) {
+      morse.typed += letter;
+      if (morse.typed === WORD) {
+        morseStats.finish();
+        lastZone = morseZone;
+        setSwitches(morseZone, false);
+        setStatus($('morse-status'), 'Done! You typed “' + WORD + '” in ' + morseStats.presses + ' presses and ' + morseStats.seconds() + ' seconds.', 'ok');
+        morseRender();
+        checkResults();
+        return;
+      }
+      var next = WORD[morse.typed.length];
+      setStatus($('morse-status'), 'You typed ' + letter.toUpperCase() + '. Next: ' + next.toUpperCase() + '.', 'ok');
+      $('morse-live').textContent = 'Typed ' + letter.toUpperCase() + '. Next ' + next.toUpperCase() + ', ' + spoken(MORSE[next]);
+    } else {
+      var msg = letter
+        ? 'That pattern is ' + letter.toUpperCase() + '. '
+        : 'That pattern isn’t a letter. ';
+      setStatus($('morse-status'), msg + 'The next letter is ' + expected.toUpperCase() + ': ' + spoken(MORSE[expected]) + '.', 'warn');
+      $('morse-live').textContent = '';
+    }
+    morseRender();
+  }
+  wireZone(morseZone, function () { morseSend('.'); }, function () { morseSend('-'); });
+  $('morse-reset').addEventListener('click', function () { morseReset(); morseZone.focus(); });
+
+  // Pause slider: takes effect from the next dot or dash
+  var slider = $('pause-slider');
+  function showPause() {
+    var s = (PAUSE / 1000).toFixed(PAUSE % 1000 === 0 ? 0 : (PAUSE % 500 === 0 ? 1 : 2));
+    var text = s + (PAUSE === 1000 ? ' second' : ' seconds');
+    $('pause-value').textContent = text;
+    slider.setAttribute('aria-valuetext', text);
+    $('morse-pause-label').textContent = 'When the bar fills (' + text + '), your letter is typed.';
+  }
+  slider.value = PAUSE;
+  slider.addEventListener('input', function () {
+    PAUSE = parseInt(slider.value, 10);
+    document.documentElement.style.setProperty('--pause', PAUSE + 'ms');
+    showPause();
+  });
+  showPause();
+
+  // ---------- Results ----------
+  var lastZone = null;
+  function checkResults() {
+    var box = $('results');
+    var openBtn = $('results-open');
+    if (!(scanStats.done && morseStats.done)) {
+      openBtn.hidden = true;
+      if (box.open) box.close();
+      return;
+    }
+    $('r-scan-p').textContent = scanStats.presses;
+    $('r-scan-t').textContent = scanStats.seconds() + ' s';
+    $('r-morse-p').textContent = morseStats.presses;
+    $('r-morse-t').textContent = morseStats.seconds() + ' s';
+    var dp = scanStats.presses - morseStats.presses;
+    var dt = (scanStats.elapsed - morseStats.elapsed) / 1000;
+    var pressText = dp > 0 ? 'Morse code took ' + dp + ' fewer presses'
+      : dp < 0 ? 'Scanning took ' + (-dp) + ' fewer presses'
+      : 'Both methods took the same number of presses';
+    var timeText = Math.abs(dt) < 0.5 ? 'about the same time'
+      : (dt > 0 ? 'Morse code was ' : 'scanning was ') + Math.abs(dt).toFixed(1) + ' seconds faster';
+    $('r-summary').textContent = pressText + ', and ' + timeText + '.';
+    openBtn.hidden = false;
+    openResults();
+  }
+  function openResults() {
+    var box = $('results');
+    if (box.open) return;
+    if (typeof box.showModal === 'function') box.showModal();
+    else box.setAttribute('open', '');
+    // In a tall iframe the viewport is the whole iframe, so a centred dialog
+    // could sit off-screen. Line it up with the challenge just finished.
+    var anchor = lastZone ? lastZone.getBoundingClientRect().top : 16;
+    var top = Math.max(16, Math.min(anchor, window.innerHeight - box.offsetHeight - 16));
+    box.style.margin = top + 'px auto auto';
+    try { box.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    // Focus the heading, not a button, so a stray Space or Enter doesn't close it
+    $('results-title').focus();
+  }
+  function closeResults() {
+    var box = $('results');
+    if (typeof box.close === 'function') box.close();
+    else box.removeAttribute('open');
+  }
+  $('results-open').addEventListener('click', function () { lastZone = $('results-open'); openResults(); });
+  $('results-close').addEventListener('click', function () {
+    closeResults();
+    $('results-open').focus();
+  });
+  $('results-another').addEventListener('click', function () {
+    closeResults();
+    var radios = document.querySelectorAll('#word-options input');
+    var current = document.querySelector('#word-options input:checked');
+    (current || radios[0]).focus();
+  });
+  // Clicking the dimmed background closes the dialog
+  $('results').addEventListener('click', function (e) {
+    if (e.target !== this) return;
+    var r = this.getBoundingClientRect();
+    var inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside) { closeResults(); $('results-open').focus(); }
+  });
+
+  // ---------- Word choice ----------
+  var options = $('word-options');
+  WORDS.forEach(function (w, i) {
+    var wrap = document.createElement('div');
+    wrap.className = 'word-option';
+    var input = document.createElement('input');
+    input.type = 'radio'; input.name = 'word'; input.id = 'word-' + i; input.value = w;
+    input.checked = w === WORD;
+    var label = document.createElement('label');
+    label.htmlFor = input.id;
+    label.textContent = w;
+    var count = document.createElement('span');
+    count.textContent = w.length + ' letters';
+    label.appendChild(count);
+    input.addEventListener('change', function () {
+      WORD = w;
+      showWord();
+      buildRefs();
+      scanReset();
+      morseReset();
+    });
+    wrap.appendChild(input); wrap.appendChild(label);
+    options.appendChild(wrap);
+  });
+
+  buildRefs();
+  scanReset();
+  morseReset();
+
+  // Tell a parent page our height so the iframe can resize (optional)
+  if (window.parent !== window && 'ResizeObserver' in window) {
+    new ResizeObserver(function () {
+      window.parent.postMessage({ type: 'morse-keys-height', height: document.documentElement.scrollHeight }, '*');
+    }).observe(document.body);
+  }
+})();
+</script>
+</body>
+</html>
