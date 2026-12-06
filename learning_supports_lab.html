@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learning Supports Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, practical workshop handout for teachers; plain words, no jargon.
+   IDEA: a classroom "practice bench": three stations, each a working tool with a challenge card.
+   PICTURE: the working tool itself fills the first screen of each station.
+   COLOUR and TYPE: white/ink ground, one committed colour per station (coral, teal, violet); Atkinson Hyperlegible throughout.
+   LAYOUT: header band with station tabs, tool on top, challenge + classroom notes in two columns below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#1b1d21,#eceef1);--soft:light-dark(#5a5f68,#a9afb8);--line:light-dark(#dcdfe4,#2f343b);--card:light-dark(#f5f6f8,#1b1f24);
+--tts:light-dark(#c2410c,#ff8a5b);--stt:light-dark(#0f6e73,#4fd1c5);--pred:light-dark(#5b3fd1,#a996ff);--acc:var(--tts);--accbg:light-dark(#fff1ea,#2a1a13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",Verdana,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{min-height:44px;padding:8px 18px;border-radius:10px;border:2px solid var(--acc);background:var(--acc);color:light-dark(#fff,#111);font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--acc)}.btn:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--acc);color:light-dark(#fff,#111);transition:background .3s}
+header .band{padding-bottom:0}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{max-width:62ch;margin:.6em 0 1.4em;font-size:18px}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:6px}
+[role=tab]{min-height:48px;padding:10px 20px;border:0;border-radius:12px 12px 0 0;background:light-dark(rgba(255,255,255,.18),rgba(0,0,0,.18));color:inherit;font-weight:700;font-size:17px;cursor:pointer}
+[role=tab][aria-selected=true]{background:var(--bg);color:var(--ink)}
+[role=tab]:focus-visible{outline-color:light-dark(#fff,#111);outline-offset:-5px}
+</style>
+<header>
+  <div class="band"><div class="wrap">
+    <h1>Learning Supports Lab</h1>
+    <p>Three practice stations for the tools that help students read, write and code: text to speech, speech to text and word prediction. Pick a station, try the tool, then take on its challenge.</p>
+    <div role="tablist" aria-label="Practice stations">
+      <button role="tab" id="t-tts" aria-controls="tts" data-k="tts">Text to speech</button>
+      <button role="tab" id="t-stt" aria-controls="stt" data-k="stt">Speech to text</button>
+      <button role="tab" id="t-pred" aria-controls="pred" data-k="pred">Word prediction</button>
+    </div>
+  </div></div>
+</header>
+
+<style>
+main section{display:none}main section.on{display:block}
+.lede{font-size:18px;max-width:70ch;margin:.4em 0 1.2em;color:var(--soft)}
+.lede strong{color:var(--ink)}
+.tool{border:2px solid var(--acc);border-radius:16px;background:var(--accbg);padding:clamp(14px,2.5vw,24px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctl{display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700}
+.ctl select,.ctl input[type=range]{min-height:44px}
+select{border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;max-width:280px}
+textarea{width:100%;min-height:180px;border:2px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);font-size:18px;line-height:1.6;resize:vertical}
+textarea.code,.read.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid var(--acc);background:transparent;color:var(--acc);font-weight:700;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#111)}
+.read{min-height:180px;border:2px dashed var(--acc);border-radius:12px;padding:14px;background:var(--bg);font-size:20px;line-height:1.8;white-space:pre-wrap}
+.read mark{background:var(--acc);color:light-dark(#fff,#111);border-radius:4px;padding:0 2px}
+.note{font-size:15px;color:var(--soft);margin:.6em 0 0}
+.status{font-weight:700;margin:.5em 0 0;min-height:1.5em}
+.below{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);margin-top:28px}
+@media(max-width:760px){.below{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:14px;padding:20px 22px}
+.card h3{font-size:20px;margin-bottom:.6em}
+.card ol,.card ul{margin:0;padding-left:1.3em}.card li{margin:.45em 0}
+.check{display:flex;gap:10px;align-items:flex-start;margin:.55em 0;cursor:pointer}
+.check input{width:22px;height:22px;margin-top:3px;accent-color:var(--acc);flex:none}
+kbd{font-family:inherit;font-size:.9em;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 6px;background:var(--bg);white-space:nowrap}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:700px){.split{grid-template-columns:minmax(0,1fr)}}
+.lbl{font-weight:700;font-size:15px;margin:0 0 6px;display:block}
+</style>
+<main class="band"><div class="wrap">
+
+<!-- TEXT TO SPEECH -->
+<section id="tts" role="tabpanel" aria-labelledby="t-tts" tabindex="-1">
+  <h2 class="sr">Text to speech</h2>
+  <p class="lede"><strong>Text to speech reads on-screen text aloud.</strong> It helps students who decode slowly, are learning English, or simply catch more by listening. Choose a sample, set the voice and speed, then press Read aloud and watch each word light up.</p>
+  <div class="tool">
+    <div class="chips" role="group" aria-label="Sample text">
+      <button class="chip" data-s="story" aria-pressed="true">Instructions</button>
+      <button class="chip" data-s="error" aria-pressed="false">Error message</button>
+      <button class="chip" data-s="code" aria-pressed="false">Python code</button>
+      <button class="chip" data-s="mine" aria-pressed="false">My own text</button>
+    </div>
+    <div class="split">
+      <div><label class="lbl" for="ttsText">Text to read (edit it, or select part of it to read just that)</label>
+        <textarea id="ttsText"></textarea></div>
+      <div><span class="lbl" id="readLbl">Reading view</span>
+        <div class="read" id="readView" aria-labelledby="readLbl"></div></div>
+    </div>
+    <div class="row" style="margin-top:14px;align-items:flex-end">
+      <div class="ctl"><label for="voice">Voice</label><select id="voice"><option>Loading voices…</option></select></div>
+      <div class="ctl"><label for="rate">Speed <span id="rateV">1.0×</span></label><input type="range" id="rate" min="0.5" max="2" step="0.1" value="1"></div>
+      <div class="ctl"><label for="pitch">Pitch <span id="pitchV">1.0</span></label><input type="range" id="pitch" min="0.5" max="1.5" step="0.1" value="1"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="play">Read aloud</button>
+      <button class="btn ghost" id="pause" disabled>Pause</button>
+      <button class="btn ghost" id="stop" disabled>Stop</button>
+    </div>
+    <p class="status" id="ttsStatus" role="status"></p>
+  </div>
+  <div class="below">
+    <div class="card"><h3>Challenges</h3>
+      <label class="check"><input type="checkbox">Read the instructions at 0.7× and again at 1.5×. Which speed would help a student who is new to English? Who might prefer the faster one?</label>
+      <label class="check"><input type="checkbox">Listen to the error message. Which part is hard to follow by ear? Rewrite it in plain words in “My own text” and listen again.</label>
+      <label class="check"><input type="checkbox">Play the Python sample. Notice how symbols like <code>==</code>, <code>:</code> and indentation are read (or skipped). What would a student who relies on audio miss?</label>
+      <label class="check"><input type="checkbox">Select just one line in the text box and press Read aloud to hear only that line.</label>
+    </div>
+    <div class="card"><h3>In the CS classroom</h3>
+      <ul>
+        <li>Clear variable names (<code>total_score</code>, not <code>ts</code>) are easier to hear as well as read.</li>
+        <li>Built-in options: Immersive Reader in Microsoft tools and MakeCode, Select-to-Speak on ChromeOS, Spoken Content on Mac and iPad, Read Aloud in Edge.</li>
+        <li>Screen readers such as NVDA or VoiceOver go further: they read the whole interface, not just text you choose.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- SPEECH TO TEXT -->
+<section id="stt" role="tabpanel" aria-labelledby="t-stt" tabindex="-1">
+  <h2 class="sr">Speech to text</h2>
+  <p class="lede"><strong>Speech to text turns spoken words into typed text.</strong> It helps students whose ideas run faster than their typing or handwriting, and students with motor or spelling difficulties. Dictate into the box below, or watch the demo and fix what the computer misheard.</p>
+  <div class="tool">
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" id="mic" aria-pressed="false">Start dictation</button>
+      <button class="btn ghost" id="demo">Watch a demo</button>
+      <button class="btn ghost" id="sttClear">Clear</button>
+      <div class="ctl"><label for="sttLang" class="sr">Language</label><select id="sttLang" aria-label="Dictation language"><option value="en-IE">English (Ireland)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="ga-IE">Gaeilge</option><option value="es-ES">Español</option><option value="fr-FR">Français</option></select></div>
+    </div>
+    <label class="lbl" for="sttText">Transcript (you can also click here and use your device’s own dictation)</label>
+    <textarea id="sttText" placeholder="Your words will appear here…"></textarea>
+    <p class="status" id="sttStatus" role="status"></p>
+    <div id="fix" hidden>
+      <p style="margin:.4em 0"><strong>Fix-it challenge:</strong> the speaker said <em>“Write a for loop that prints their names. Then add a comment above it.”</em> Correct the transcript above, then check it.</p>
+      <button class="btn" id="fixCheck">Check my fixes</button>
+    </div>
+  </div>
+  <div class="below">
+    <div class="card"><h3>Challenges</h3>
+      <label class="check"><input type="checkbox">Dictate two sentences about your weekend. Say “comma”, “period” and “new line” out loud to add punctuation.</label>
+      <label class="check"><input type="checkbox">Watch the demo, then fix every misheard word. Which mistakes would a spellchecker never catch?</label>
+      <label class="check"><input type="checkbox">Try dictating a line of code, such as “print open bracket quote hello quote close bracket”. What makes code hard to dictate?</label>
+      <label class="check"><input type="checkbox">Dictate the same sentence quickly, then slowly and clearly. Compare the results.</label>
+    </div>
+    <div class="card"><h3>Dictation on your device</h3>
+      <p style="margin-top:0">These work in any text box, including this one:</p>
+      <ul>
+        <li>Windows: <kbd>Win</kbd> + <kbd>H</kbd></li>
+        <li>Mac: press <kbd>Fn</kbd> (Globe) twice, or turn it on in Keyboard settings</li>
+        <li>Chromebook: <kbd>Search</kbd> + <kbd>D</kbd> (turn on Dictation in Accessibility settings)</li>
+        <li>iPad and iPhone: the microphone key on the keyboard</li>
+        <li>Google Docs: Tools › Voice typing, <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></li>
+      </ul>
+      <p class="note">For code, tools like Talon or Cursorless let developers program by voice, with spoken commands for symbols.</p>
+    </div>
+  </div>
+</section>
+
+<!-- WORD PREDICTION -->
+<section id="pred" role="tabpanel" aria-labelledby="t-pred" tabindex="-1">
+  <h2 class="sr">Word prediction</h2>
+  <p class="lede"><strong>Word prediction suggests the word you are typing, and the next one.</strong> It cuts down keystrokes and helps with spelling, so students can focus on what they want to say. Start typing and pick a suggestion by clicking it or pressing <kbd>Alt</kbd> + its number.</p>
+  <div class="tool">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <div class="chips" role="group" aria-label="Vocabulary" style="margin:0">
+        <button class="chip" data-v="en" aria-pressed="true">Everyday English</button>
+        <button class="chip" data-v="py" aria-pressed="false">Python</button>
+      </div>
+      <label class="check" style="margin:0"><input type="checkbox" id="speakSug">Speak suggestions when I point at them</label>
+    </div>
+    <div class="row" id="sugs" role="group" aria-label="Suggestions" style="margin-bottom:10px;min-height:48px"></div>
+    <p class="sr" id="sugLive" aria-live="polite"></p>
+    <label class="lbl" for="predText">Type here</label>
+    <textarea id="predText" placeholder="Try: The students wrote a program that…"></textarea>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <p class="status" id="stats" style="margin:0">Keys pressed: 0 · Characters written: 0 · Keystrokes saved: 0%</p>
+      <button class="btn ghost" id="predClear">Clear and reset</button>
+    </div>
+  </div>
+  <div class="below">
+    <div class="card"><h3>Challenges</h3>
+      <label class="check"><input type="checkbox">Type “The students wrote a program that prints their names.” Aim to save at least 30% of your keystrokes.</label>
+      <label class="check"><input type="checkbox">Switch to Python and type <code>for item in range(10): print(item)</code>. Which suggestions came up before you needed them?</label>
+      <label class="check"><input type="checkbox">Type an unusual word (your name, say) twice. Notice it starts appearing as a suggestion: the tool learns your words.</label>
+      <label class="check"><input type="checkbox">Turn on “Speak suggestions” and choose words by ear. Who in your class might work this way?</label>
+    </div>
+    <div class="card"><h3>In the CS classroom</h3>
+      <ul>
+        <li>Code editors already do this: autocomplete in VS Code, MakeCode and Thonny is word prediction for code. Point it out as a support, not a shortcut.</li>
+        <li>Built-in options: text suggestions in Windows and iPad keyboards, Word and Google Docs autocomplete, and dedicated tools like Co:Writer.</li>
+        <li>Notice this page does not grab the <kbd>Tab</kbd> key, so keyboard users can always move on. Good prediction tools never trap focus.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div></main>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const COL={tts:['--tts','light-dark(#fff1ea,#2a1a13)'],stt:['--stt','light-dark(#e6f6f5,#0f2425)'],pred:['--pred','light-dark(#f0edff,#1c1830)']};
+const tabs=$$('[role=tab]');
+function show(k,focus){
+  if(!COL[k])k='tts';
+  tabs.forEach(t=>{const on=t.dataset.k===k;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$('#'+t.dataset.k).classList.toggle('on',on);if(on&&focus)t.focus()});
+  document.documentElement.style.setProperty('--acc',`var(${COL[k][0]})`);
+  document.documentElement.style.setProperty('--accbg',COL[k][1]);
+  if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
+  if(k!=='tts')stopTTS();
+}
+tabs.forEach((t,i)=>{
+  t.addEventListener('click',()=>show(t.dataset.k));
+  t.addEventListener('keydown',e=>{let j=null;if(e.key==='ArrowRight')j=(i+1)%3;if(e.key==='ArrowLeft')j=(i+2)%3;if(e.key==='Home')j=0;if(e.key==='End')j=2;if(j!==null){e.preventDefault();show(tabs[j].dataset.k,true)}});
+});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* ---------- TEXT TO SPEECH ---------- */
+const SAMPLES={
+ story:"Open the project called Maze Runner. Drag a forever block into the workspace. Inside it, add an if block that checks whether the up arrow is pressed. If it is, move the sprite ten steps up. Press the green flag to test your code.",
+ error:"TypeError: unsupported operand type(s) for +: 'int' and 'str' on line 7.",
+ code:"score = 0\nfor guess in range(3):\n    answer = input(\"Your guess: \")\n    if answer == \"42\":\n        score += 1\nprint(\"You scored\", score)",
+ mine:""};
+const synth=window.speechSynthesis, tt=$('#ttsText'), rv=$('#readView'), st=$('#ttsStatus');
+let voices=[], mine='', cur='story', speaking=false;
+function setSample(k){
+  if(cur==='mine')mine=tt.value;
+  cur=k; tt.value=k==='mine'?mine:SAMPLES[k];
+  tt.placeholder=k==='mine'?'Type or paste anything you want to hear…':'';
+  tt.classList.toggle('code',k==='code'); rv.classList.toggle('code',k==='code');
+  $$('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===k));
+  renderRead(tt.value);
+}
+function renderRead(text,hi){
+  const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  if(!hi){rv.innerHTML=esc(text)||'<span style="color:var(--soft)">The text appears here while it is read.</span>';return}
+  rv.innerHTML=esc(text.slice(0,hi[0]))+'<mark>'+esc(text.slice(hi[0],hi[1]))+'</mark>'+esc(text.slice(hi[1]));
+  const m=rv.querySelector('mark'); if(m&&m.scrollIntoView)m.scrollIntoView({block:'nearest'});
+}
+function loadVoices(){
+  voices=synth.getVoices().filter(v=>/^(en|ga)/i.test(v.lang)); if(!voices.length)voices=synth.getVoices();
+  const sel=$('#voice'); if(!voices.length)return;
+  sel.innerHTML=voices.map((v,i)=>`<option value="${i}">${v.name.replace(/[<>&]/g,'')} (${v.lang})</option>`).join('');
+  const pref=voices.findIndex(v=>/en-IE|en-GB/.test(v.lang)); if(pref>=0)sel.value=pref;
+}
+function setBtns(){ $('#play').disabled=speaking; $('#pause').disabled=!speaking; $('#stop').disabled=!speaking }
+function stopTTS(){ if(synth){synth.cancel()} speaking=false; setBtns(); $('#pause').textContent='Pause'; renderRead(tt.value) }
+if(!synth){ st.textContent='This browser has no built-in speech voices. Try Chrome, Edge or Safari.'; $('#play').disabled=true }
+else{
+  loadVoices(); synth.onvoiceschanged=loadVoices;
+  $('#play').addEventListener('click',()=>{
+    const full=tt.value, a=tt.selectionStart, b=tt.selectionEnd, sel=b>a;
+    const text=sel?full.slice(a,b):full, off=sel?a:0;
+    if(!text.trim()){st.textContent='Add some text first.';return}
+    synth.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    const v=voices[+$('#voice').value]; if(v){u.voice=v;u.lang=v.lang}
+    u.rate=+$('#rate').value; u.pitch=+$('#pitch').value;
+    u.onboundary=e=>{ if(e.name&&e.name!=='word')return; const s=e.charIndex; let len=e.charLength; if(!len){const m=text.slice(s).match(/^\S+/);len=m?m[0].length:1} renderRead(full,[off+s,off+s+len]) };
+    u.onend=()=>{speaking=false;setBtns();renderRead(full);st.textContent='Finished.'};
+    u.onerror=e=>{speaking=false;setBtns();if(e.error!=='interrupted'&&e.error!=='canceled')st.textContent='The voice could not play here ('+e.error+'). Try another voice, or open this page in its own tab.'};
+    speaking=true; setBtns(); st.textContent=sel?'Reading your selection…':'Reading…';
+    try{synth.speak(u)}catch(err){speaking=false;setBtns();st.textContent='Speech was blocked by the browser.'}
+  });
+  $('#pause').addEventListener('click',e=>{ if(synth.paused){synth.resume();e.target.textContent='Pause';st.textContent='Reading…'} else {synth.pause();e.target.textContent='Resume';st.textContent='Paused.'} });
+  $('#stop').addEventListener('click',()=>{stopTTS();st.textContent='Stopped.'});
+}
+$$('[data-s]').forEach(b=>b.addEventListener('click',()=>{stopTTS();setSample(b.dataset.s)}));
+tt.addEventListener('input',()=>{ if(!speaking)renderRead(tt.value) });
+$('#rate').addEventListener('input',e=>$('#rateV').textContent=(+e.target.value).toFixed(1)+'×');
+$('#pitch').addEventListener('input',e=>$('#pitchV').textContent=(+e.target.value).toFixed(1));
+setSample('story');
+
+/* ---------- SPEECH TO TEXT ---------- */
+const sx=$('#sttText'), ss=$('#sttStatus'), micB=$('#mic');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const DEVICE='Use your device’s own dictation instead: click in the transcript and see the shortcuts under “Dictation on your device”.';
+let rec=null, listening=false, base='', demoTimer=null;
+const CMDS=[[/\s*\b(full stop|period)\b/gi,'.'],[/\s*\bcomma\b/gi,','],[/\s*\bquestion mark\b/gi,'?'],[/\s*\bexclamation (mark|point)\b/gi,'!'],[/\s*\bcolon\b/gi,':'],[/\s*\bnew line\b\s*/gi,'\n'],[/\s*\bnew paragraph\b\s*/gi,'\n\n']];
+const tidy=t=>{CMDS.forEach(([r,s])=>t=t.replace(r,s));return t.replace(/(^|[.?!]\s+|\n)([a-z])/g,(m,a,b)=>a+b.toUpperCase())};
+function setMic(on){listening=on;micB.setAttribute('aria-pressed',on);micB.textContent=on?'Stop dictation':'Start dictation'}
+micB.addEventListener('click',()=>{
+  if(listening){rec&&rec.stop();return}
+  if(!SR){ss.textContent='This browser has no built-in speech recognition. '+DEVICE;return}
+  try{
+    rec=new SR(); rec.lang=$('#sttLang').value; rec.interimResults=true; rec.continuous=true;
+    base=sx.value?sx.value.replace(/\s*$/,' '):'';
+    rec.onresult=e=>{ let fin='',int=''; for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];(r.isFinal?(fin+=r[0].transcript):(int+=r[0].transcript))} if(fin){base=tidy(base+fin.trim()+' ').replace(/ +\n/g,'\n')} sx.value=base+int; };
+    rec.onerror=e=>{ ss.textContent=(e.error==='not-allowed'||e.error==='service-not-allowed')?'The microphone is blocked on this page. '+DEVICE:'Dictation stopped ('+e.error+').' };
+    rec.onend=()=>{setMic(false); if(!/blocked|stopped/.test(ss.textContent))ss.textContent='Dictation off.'};
+    rec.start(); setMic(true); ss.textContent='Listening… speak clearly, and say “period” or “new line” for punctuation.';
+  }catch(err){setMic(false);ss.textContent='Dictation could not start here. '+DEVICE}
+});
+const DEMO=[['write','Write'],['a',''],['four','four'],['loop',''],['that',''],['prints',''],['there',''],['names',''],['period','.'],['then','Then'],['add',''],['a',''],['comet','comet'],['above',''],['it',''],['period','.']];
+$('#demo').addEventListener('click',()=>{
+  if(listening)rec&&rec.stop(); clearInterval(demoTimer); sx.value=''; $('#fix').hidden=true;
+  let i=0, out=''; ss.textContent='Demo: a student is dictating…';
+  demoTimer=setInterval(()=>{
+    if(i>=DEMO.length){clearInterval(demoTimer);sx.value='Write a four loop that prints there names. Then add a comet above it.';ss.textContent='Demo finished. The computer misheard three words. Can you find them?';$('#fix').hidden=false;sx.focus();return}
+    const [heard]=DEMO[i]; out+=(heard==='period'?'.':(out?' ':'')+heard); sx.value=out+' …'; i++;
+  },380);
+});
+$('#fixCheck').addEventListener('click',()=>{
+  const v=sx.value.toLowerCase(); const fixes=[['for loop',/\bfor loop\b/],['their',/\btheir names\b/],['comment',/\bcomment\b/]];
+  const left=fixes.filter(f=>!f[1].test(v)).length; const bad=['four loop','there names','comet'].filter(w=>v.includes(w));
+  ss.textContent=left===0&&!bad.length?'All three fixed. Notice none of them were spelling mistakes, so a spellchecker would have missed every one.':`${3-left} of 3 fixed. Keep looking: sound-alike words are the hardest to spot.`;
+});
+$('#sttClear').addEventListener('click',()=>{clearInterval(demoTimer);sx.value='';base='';ss.textContent='';$('#fix').hidden=true});
+
+/* ---------- WORD PREDICTION ---------- */
+const EN=`the be to of and a in that have i it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is are was were has had did said made code program computer students student teacher class lesson school write wrote read reading writing type typing word words sentence prints print names name game games project block blocks loop sprite screen button keyboard mouse click learn learning help helps idea ideas together team test testing debug bug answer question questions finish finished start started great favourite favorite friend friends weekend today tomorrow yesterday really very please thank thanks because before during after again always never sometimes something everything nothing someone everyone where why which while until each every between through around small big little long short easy hard different same need needs needed try tried using used change move moves moved turn left right up down number numbers list value variable variables function functions robot micro bit makecode scratch python data`.split(/\s+/);
+const PY=`print input range len int str float list dict set tuple def return if elif else for while in not and or is None True False import from as class self try except finally with open break continue pass lambda append pop insert remove sort sorted sum min max abs round random randint choice time sleep math sqrt enumerate zip format split join strip lower upper replace items keys values count index score total name answer guess item items numbers number value result player lives speed turtle forward left right penup pendown`.split(/\s+/);
+const BI={en:{the:['students','program','code','game','teacher','screen'],a:['program','game','loop','new','sprite','function'],students:['wrote','can','will','are','learn'],wrote:['a','the','their','some'],program:['that','to','is','will'],that:['prints','the','is','can','moves'],prints:['their','the','a','out'],their:['names','own','code','work'],i:['think','want','like','can','wrote'],we:['can','will','need','wrote'],to:['the','make','write','learn','help','move'],can:['be','use','help','make','write'],is:['a','the','not','very'],my:['favourite','friend','code','project'],thank:['you']},
+ py:{for:['item','i','guess','number'],item:['in'],i:['in'],in:['range','items','numbers','names'],range:['(10)','(3)','len'],print:['(','score','item'],if:['answer','score','guess','not'],def:['main','move','check_answer'],import:['random','time','math','turtle'],from:['random','microbit'],while:['True','lives','not'],return:['score','total','result','True'],not:['in','None'],else:[':']}};
+const LEARN={en:{},py:{}};
+let vocab='en', keys=0, sugList=[];
+const px=$('#predText'), sugBox=$('#sugs'), live=$('#sugLive');
+function ctx(){
+  const pos=px.selectionStart, before=px.value.slice(0,pos);
+  const m=before.match(/([A-Za-z_][\w']*)$/); const prefix=m?m[1]:'';
+  const words=before.slice(0,before.length-prefix.length).match(/[A-Za-z_][\w']*/g)||[];
+  return{pos,prefix,prev:(words.pop()||'').toLowerCase()};
+}
+function predict(){
+  const {prefix,prev}=ctx(), list=vocab==='en'?EN:PY, lp=prefix.toLowerCase(), score=new Map();
+  const add=(w,s)=>score.set(w,Math.max(score.get(w)||0,s));
+  const bi=(BI[vocab][prev]||[]);
+  bi.forEach((w,i)=>{if(w.toLowerCase().startsWith(lp))add(w,1000-i)});
+  Object.entries(LEARN[vocab]).forEach(([w,n])=>{if(n>=2&&w.toLowerCase().startsWith(lp)&&w.toLowerCase()!==lp)add(w,600+n)});
+  if(lp){list.forEach((w,i)=>{if(w.toLowerCase().startsWith(lp)&&w.toLowerCase()!==lp)add(w,500-i)})}
+  else if(!bi.length&&prev===''){list.slice(0,5).forEach((w,i)=>add(w,100-i))}
+  let out=[...score.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+  if(prefix&&prefix[0]===prefix[0].toUpperCase()&&vocab==='en')out=out.map(w=>w[0].toUpperCase()+w.slice(1));
+  return [...new Set(out)].slice(0,5);
+}
+function renderSugs(){
+  sugList=predict();
+  sugBox.innerHTML=sugList.length?sugList.map((w,i)=>`<button class="chip" data-i="${i}" aria-label="${w}, Alt ${i+1}"><span aria-hidden="true" style="opacity:.7;margin-right:6px">${i+1}</span>${w.replace(/[<>&]/g,'')}</button>`).join(''):'<span class="note" style="margin:0">Suggestions appear as you type.</span>';
+  live.textContent=sugList.length?'Suggestions: '+sugList.join(', '):'';
+}
+function accept(i){
+  const w=sugList[i]; if(!w)return;
+  const {pos,prefix}=ctx(), v=px.value;
+  const glue=/^[(:]/.test(w)?'':' ';
+  const ins=w+(w.endsWith('(')?'':glue);
+  px.value=v.slice(0,pos-prefix.length)+ins+v.slice(pos);
+  const np=pos-prefix.length+ins.length; px.setSelectionRange(np,np); px.focus();
+  keys++; stats(); renderSugs();
+}
+function stats(){
+  const chars=px.value.length, saved=chars>0?Math.max(0,Math.round((1-keys/chars)*100)):0;
+  $('#stats').textContent=`Keys pressed: ${keys} · Characters written: ${chars} · Keystrokes saved: ${saved}%`;
+}
+function learnWord(){
+  const words=px.value.match(/[A-Za-z_][\w']{3,}/g)||[]; const base=vocab==='en'?EN:PY; const counts={};
+  words.slice(0,-1).forEach(w=>{const k=vocab==='en'?w.toLowerCase():w; if(!base.includes(k))counts[k]=(counts[k]||0)+1});
+  LEARN[vocab]=counts;
+}
+px.addEventListener('keydown',e=>{
+  if(e.altKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();accept(+e.code.slice(5)-1);return}
+  if(e.key==='Escape'){sugList=[];sugBox.innerHTML='';return}
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key.length===1||e.key==='Backspace'||e.key==='Enter'||e.key==='Delete'))keys++;
+});
+px.addEventListener('input',()=>{learnWord();renderSugs();stats()});
+px.addEventListener('click',renderSugs);
+sugBox.addEventListener('mousedown',e=>e.preventDefault());
+sugBox.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)accept(+b.dataset.i)});
+const speakWord=e=>{const b=e.target.closest('[data-i]'); if(!b||!$('#speakSug').checked||!synth)return; synth.cancel(); const u=new SpeechSynthesisUtterance(sugList[+b.dataset.i]); const v=voices[+$('#voice').value]; if(v)u.voice=v; try{synth.speak(u)}catch(err){}};
+sugBox.addEventListener('mouseover',speakWord); sugBox.addEventListener('focusin',speakWord);
+$$('[data-v]').forEach(b=>b.addEventListener('click',()=>{vocab=b.dataset.v;$$('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));px.classList.toggle('code',vocab==='py');px.placeholder=vocab==='py'?'Try: for item in range(10):':'Try: The students wrote a program that…';learnWord();renderSugs();px.focus()}));
+$('#predClear').addEventListener('click',()=>{px.value='';keys=0;LEARN.en={};LEARN.py={};stats();renderSugs();px.focus()});
+renderSugs();
+
+show(location.hash.slice(1)||'tts');
+}
+</script>
+</body>
+</html>
