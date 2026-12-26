@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning interactives</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #F6F8FB; --surface: #FFFFFF; --ink: #1B2533; --muted: #4A5668;
+    --line: #CDD5E0; --accent: #0B6E6E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --paper: #121821; --surface: #1A222E; --ink: #E8EDF3; --muted: #A7B2C1;
+      --line: #334052; --accent: #4FC1BC;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem 1.25rem 3rem; background: var(--paper); color: var(--ink);
+    font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 1.0625rem; line-height: 1.5;
+  }
+  main { max-width: 52rem; margin: 0 auto; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 0.5rem; }
+  h2 { font-size: 1.3rem; margin: 2.25rem 0 0.5rem; }
+  p { margin: 0; max-width: 62ch; }
+  ul { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  li {
+    display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1.5rem; align-items: center;
+    padding: 1rem 0; border-bottom: 1px solid var(--line);
+  }
+  a { color: var(--accent); font-size: 1.15rem; font-weight: 700; text-underline-offset: 3px; }
+  .file { color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
+  button {
+    min-width: 7.5rem; min-height: 2.75rem; padding: 0.4rem 1.1rem; border-radius: 999px;
+    border: 2px solid var(--accent); background: var(--surface); color: var(--ink);
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  @media (max-width: 480px) { li { grid-template-columns: 1fr; } button { justify-self: start; margin-top: 0.5rem; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Learning interactives</h1>
+  <p>Open an interactive to try it, or copy its link to use in a lesson.</p>
+
+  <!-- To add an interactive, copy one <li> block and change the address, name and description. -->
+
+  <h2>Circuits and switches</h2>
+  <ul role="list">
+    <li><div><a href="index.html">Circuit Explorer</a>
+      <p>Open and close a switch to see when current flows and the LED lights up.</p></div></li>
+    <li><div><a href="touch-explorer.html">Touch Explorer</a>
+      <p>Move toward a touch pad and watch the reading cross the touch threshold.</p></div></li>
+    <li><div><a href="Switch-Interface/Switch-Interface.html">How a Switch Interface Works</a>
+      <p>Follow a switch press through the switch interface to the computer.</p></div></li>
+  </ul>
+
+  <h2>Morse Key</h2>
+  <ul role="list">
+    <li><div><a href="morse-key-tester.html">Morse Key tester</a>
+      <p>Type with your Morse Key and look up codes in an A to Z list or a tree.</p></div></li>
+    <li><div><a href="why-morse-challenge.html">Two switches, two ways to type</a>
+      <p>Type the same word by scanning and by Morse code, then compare presses and time.</p></div></li>
+  </ul>
+
+  <h2>Mouse control</h2>
+  <ul role="list">
+    <li><div><a href="joystick-explorer.html">Joystick Explorer</a>
+      <p>Move a joystick and see its X, Y and button readings change.</p></div></li>
+    <li><div><a href="target-practice.html">Target practice</a>
+      <p>Test a tilt mouse by clicking nine targets against the clock.</p></div></li>
+  </ul>
+
+  <h2>Accessibility</h2>
+  <ul role="list">
+    <li><div><a href="learning-supports-lab.html">Learning Supports Lab</a>
+      <p>Try text to speech, speech to text and word prediction.</p></div></li>
+    <li><div><a href="link-accessibility-demo.html">Link accessibility demo</a>
+      <p>Compare a web page with unclear links to a fixed version.</p></div></li>
+  </ul>
+  <p class="sr-only" role="status" id="status"></p>
+</main>
+<script>
+  // Adds the file name and a Copy link button to every item
+  document.querySelectorAll('li').forEach(function (li) {
+    var a = li.querySelector('a');
+    var file = document.createElement('p');
+    file.className = 'file';
+    file.textContent = a.getAttribute('href');
+    li.firstElementChild.appendChild(file);
+
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Copy link';
+    b.setAttribute('aria-label', 'Copy link to ' + a.textContent);
+    b.addEventListener('click', function () {
+      function show(text, spoken) {
+        b.textContent = text;
+        document.getElementById('status').textContent = spoken;
+        setTimeout(function () { b.textContent = 'Copy link'; document.getElementById('status').textContent = ''; }, 2000);
+      }
+      function failed() { file.textContent = a.href; show('Not copied', 'Not copied. The full link is shown next to the button.'); }
+      if (!navigator.clipboard) return failed();
+      navigator.clipboard.writeText(a.href).then(function () { show('Copied', 'Link to ' + a.textContent + ' copied'); }, failed);
+    });
+    li.appendChild(b);
+  });
+</script>
+</body>
+</html>

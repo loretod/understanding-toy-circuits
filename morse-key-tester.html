@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morse Key tester</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* Same colors as why-morse-challenge.html */
+  :root {
+    color-scheme: light;
+    --paper: #F6F8FB;
+    --surface: #FFFFFF;
+    --ink: #1B2533;
+    --muted: #4A5668;
+    --line: #CDD5E0;
+    --edge: #7A879A;
+    --signal: #FFC629;
+    --on-signal: #1B2533;
+    --accent: #0B6E6E;
+    --on-accent: #FFFFFF;
+    --tint: #E9EEF5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --paper: #121821;
+      --surface: #1A222E;
+      --ink: #E8EDF3;
+      --muted: #A7B2C1;
+      --line: #334052;
+      --edge: #7C8BA0;
+      --accent: #4FC1BC;
+      --on-accent: #0E1A1A;
+      --tint: #232D3B;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 1.25rem;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  main { max-width: 56rem; margin: 0 auto; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 1rem; }
+  h2 { font-size: 1.3rem; line-height: 1.25; margin: 0 0 0.75rem; }
+  h3 { font-size: 1.0625rem; margin: 1.25rem 0 0.5rem; }
+  p { margin: 0 0 0.75rem; max-width: 65ch; }
+  .muted { color: var(--muted); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  /* Typing area */
+  .tester { margin-bottom: 2rem; }
+  .tester label { display: block; font-weight: 700; margin-bottom: 0.4rem; }
+  textarea {
+    display: block; width: 100%; min-height: 8.5rem; resize: vertical;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--edge); border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    font: inherit; font-size: 1.6rem; line-height: 1.4;
+  }
+  textarea::placeholder { color: var(--muted); opacity: 1; }
+  textarea:focus { outline: 3px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+  .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.6rem; }
+  .last { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.75rem; min-height: 2.75rem; margin: 0; }
+  .last strong { background: var(--signal); color: var(--on-signal); border-radius: 8px; padding: 0.15rem 0.65rem; }
+  .clear {
+    min-height: 2.75rem; padding: 0.4rem 1.25rem; border-radius: 999px;
+    border: 2px solid var(--accent); background: var(--surface); color: var(--ink);
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
+
+  /* Dots and dashes */
+  .pattern { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .dot, .dash { display: inline-block; height: 0.7rem; background: currentColor; border-radius: 999px; }
+  .dot { width: 0.7rem; }
+  .dash { width: 1.9rem; }
+
+  /* Tabs */
+  [role=tablist] { display: flex; gap: 0.25rem; border-bottom: 2px solid var(--line); }
+  [role=tab] {
+    min-height: 2.9rem; padding: 0.5rem 1.25rem; margin-bottom: -2px;
+    border: 0; border-bottom: 4px solid transparent; background: none; color: var(--muted);
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
+  [role=tab][aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); }
+  [role=tab]:focus-visible { outline-offset: -3px; }
+  [role=tabpanel] { padding-top: 1rem; }
+  [role=tabpanel][hidden] { display: none; }
+
+  /* A to Z */
+  .codes { list-style: none; margin: 0; padding: 0; }
+  .letters { columns: 4 10.5rem; column-gap: 1.5rem; }
+  .codes li {
+    display: flex; align-items: center; gap: 1rem; break-inside: avoid;
+    min-height: 2.6rem; padding: 0.25rem 0.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .codes b { font-size: 1.3rem; min-width: 1.4rem; }
+  .commands b { font-size: 1.0625rem; min-width: 4.5rem; }
+  .commands li { flex-wrap: wrap; gap: 0.25rem 1rem; }
+  .commands .pattern { min-width: 9rem; }
+  .codes li.on { background: var(--signal); color: var(--on-signal); border-radius: 8px; }
+  .codes li.on .muted { color: inherit; }
+
+  .downloads { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
+  .downloads a { color: var(--accent); font-weight: 700; padding: 0.5rem 0; text-underline-offset: 3px; }
+
+  /* Tree */
+  .key-line { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin: 0 0 0.75rem; }
+  .key-line span { display: inline-flex; align-items: center; gap: 0.5rem; }
+  #tree svg { display: block; width: 100%; height: auto; }
+  #tree path { fill: none; stroke: var(--edge); stroke-width: 2; }
+  .node { fill: var(--surface); stroke: var(--edge); stroke-width: 2; }
+  .node.cmd { fill: var(--tint); }
+  #tree text { fill: var(--ink); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  #tree path.on { stroke: var(--ink); stroke-width: 5; }
+  .node.on { stroke: var(--ink); stroke-width: 3; }
+  .node.end { fill: var(--signal); }
+  #tree .mark { fill: var(--ink); }
+  #tree text.end, #tree .mark.end { fill: var(--on-signal); }
+
+  @media (max-width: 480px) {
+    body { padding: 0.75rem; }
+    .letters { columns: 2; column-gap: 0.75rem; }
+    .codes li { padding: 0.25rem; gap: 0.6rem; }
+    [role=tab] { padding: 0.5rem 0.9rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Test your Morse Key</h1>
+
+  <section class="tester" aria-label="Typing area">
+    <label for="pad">Type with your Morse Key</label>
+    <textarea id="pad" placeholder="Click or tap here first" aria-describedby="tip"
+      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-gramm="false"></textarea>
+    <div class="under">
+      <p class="last" id="last"><span class="muted">The last key received will show here.</span></p>
+      <button class="clear" type="button" id="clear">Clear text</button>
+    </div>
+    <p class="muted" id="tip" style="margin-top:.5rem">After each letter, stop pressing and wait for it to appear.</p>
+  </section>
+
+  <section aria-labelledby="ref-title">
+    <h2 id="ref-title">Morse code reference</h2>
+    <div role="tablist" aria-labelledby="ref-title">
+      <button type="button" role="tab" id="tab-az" aria-controls="panel-az" aria-selected="true">A to Z</button>
+      <button type="button" role="tab" id="tab-tree" aria-controls="panel-tree" aria-selected="false" tabindex="-1">Tree</button>
+    </div>
+
+    <div role="tabpanel" id="panel-az" aria-labelledby="tab-az" tabindex="0">
+      <ul class="codes letters" id="letters" role="list"></ul>
+      <h3>Morse Key commands</h3>
+      <ul class="codes commands" id="commands" role="list"></ul>
+    </div>
+
+    <div role="tabpanel" id="panel-tree" aria-labelledby="tab-tree" tabindex="0" hidden>
+      <p>Begin at Start and take one branch for each press. Every box shows its full code, so you can read it straight from there too.</p>
+      <p class="key-line">
+        <span><i class="dot"></i><span id="dot-key"></span></span>
+        <span><i class="dash"></i><span id="dash-key"></span></span>
+      </p>
+      <div id="tree"></div>
+      <p class="muted" style="margin-top:.75rem">Caps switches between capital and lowercase letters.</p>
+    </div>
+
+    <h3>Printable card</h3>
+    <p>Print one sheet and fold it in half to make a card that stands up. One side has the A to Z list and the other has the tree.</p>
+    <p class="downloads">
+      <a href="morse-key-card-letter.pdf" target="_blank" rel="noopener">US Letter card (PDF, opens in a new tab)</a>
+      <a href="morse-key-card-a4.pdf" target="_blank" rel="noopener">A4 card (PDF, opens in a new tab)</a>
+    </p>
+  </section>
+</main>
+
+<script>
+(function () {
+  var MORSE = {
+    a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..',
+    j: '.---', k: '-.-', l: '.-..', m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.',
+    s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..'
+  };
+  // Extra sequences in the Morse Key firmware. Change them here if the firmware changes.
+  var COMMANDS = [
+    { id: 'space',  name: 'Space',  code: '.-.-', does: 'Adds a space' },
+    { id: 'enter',  name: 'Enter',  code: '..--', does: 'Starts a new line' },
+    { id: 'delete', name: 'Delete', code: '----', does: 'Removes the last character' },
+    { id: 'caps',   name: 'Caps',   code: '---.', does: 'Switches between capital and lowercase. You’ll see the change on your next letter.' }
+  ];
+
+  var ITEMS = {}, BY_CODE = {};
+  Object.keys(MORSE).forEach(function (k) { ITEMS[k] = { id: k, name: k.toUpperCase(), code: MORSE[k] }; });
+  COMMANDS.forEach(function (c) { ITEMS[c.id] = c; });
+  Object.keys(ITEMS).forEach(function (k) { BY_CODE[ITEMS[k].code] = ITEMS[k]; });
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function pattern(code) {
+    var s = el('span', 'pattern');
+    s.setAttribute('role', 'img');
+    s.setAttribute('aria-label', code.split('').map(function (c) { return c === '.' ? 'dot' : 'dash'; }).join(' '));
+    code.split('').forEach(function (c) { s.appendChild(el('i', c === '.' ? 'dot' : 'dash')); });
+    return s;
+  }
+
+  // ---------- A to Z ----------
+  function addRow(list, item) {
+    var li = el('li');
+    li.dataset.id = item.id;
+    li.appendChild(el('b', '', item.name));
+    li.appendChild(pattern(item.code));
+    if (item.does) li.appendChild(el('span', 'muted', item.does));
+    list.appendChild(li);
+  }
+  Object.keys(MORSE).sort().forEach(function (k) { addRow($('letters'), ITEMS[k]); });
+  COMMANDS.forEach(function (c) { addRow($('commands'), c); });
+
+  // ---------- Tree ----------
+  // Wide screens: grows downward, dot left and dash right.
+  // Narrow screens: grows to the right, dot up and dash down.
+  var NS = 'http://www.w3.org/2000/svg';
+  var current = null, drawnWidth = 0;
+  function svg(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(function (a) { e.setAttribute(a, attrs[a]); });
+    if (text) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  }
+  function drawTree(force) {
+    var box = $('tree'), w = Math.round(box.clientWidth);
+    if (!w || (w === drawnWidth && !force)) return;
+    drawnWidth = w;
+    var down = w >= 760;
+    var h = down ? 410 : 752;
+    var pad = down ? 25 : 30;
+    var bw = Math.min(50, down ? w / 16 - 3 : 50), bh = down ? 46 : 41;
+    var step = ((down ? h : w) - pad * 2) / 4;
+    $('dot-key').textContent = down ? 'Dot: go left' : 'Dot: go up';
+    $('dash-key').textContent = down ? 'Dash: go right' : 'Dash: go down';
+
+    function place(code) {
+      var pos = 0.5, span = 0.25;
+      code.split('').forEach(function (c) { pos += c === '.' ? -span : span; span /= 2; });
+      var depth = pad + code.length * step;
+      return down ? { x: pos * w, y: depth } : { x: depth, y: pos * h };
+    }
+    box.innerHTML = '';
+    var root = svg('svg', { viewBox: '0 0 ' + w + ' ' + h, role: 'img',
+      'aria-label': 'Morse code tree. Every letter and command in it is also listed as text in the A to Z tab.' }, box);
+    var lines = svg('g', {}, root), nodes = svg('g', {}, root);
+
+    [''].concat(Object.keys(BY_CODE)).forEach(function (code) {
+      var p = place(code), item = BY_CODE[code];
+      var on = current && current.code.indexOf(code) === 0;
+      var end = current && current.code === code;
+      if (code) {
+        var q = place(code.slice(0, -1));
+        var d = down
+          ? 'M' + q.x + ' ' + q.y + 'V' + (q.y + step / 2) + 'H' + p.x + 'V' + p.y
+          : 'M' + q.x + ' ' + q.y + 'H' + (q.x + step / 2) + 'V' + p.y + 'H' + p.x;
+        var line = svg('path', { d: d, 'class': on ? 'on' : '' }, lines);
+        if (on) lines.appendChild(line);
+      }
+      var cls = 'node' + (item && item.does ? ' cmd' : '') + (on ? ' on' : '') + (end ? ' end' : '');
+      if (!code) {
+        svg('rect', { x: p.x - 28, y: p.y - 16, width: 56, height: 32, rx: 16, 'class': cls }, nodes);
+        svg('text', { x: p.x, y: p.y, 'font-size': 16 }, nodes, 'Start');
+        return;
+      }
+      svg('rect', { x: p.x - bw / 2, y: p.y - bh / 2, width: bw, height: bh, rx: 7, 'class': cls }, nodes);
+      svg('text', { x: p.x, y: p.y - 7, 'font-size': item.name.length > 1 ? 13 : 19, 'class': end ? 'end' : '' }, nodes, item.name);
+      // The code, drawn as dots and dashes under the letter
+      var sizes = code.split('').map(function (c) { return c === '.' ? 4.5 : 8.5; });
+      var x = p.x - (sizes.reduce(function (a, b) { return a + b; }, 0) + 2.5 * (sizes.length - 1)) / 2;
+      sizes.forEach(function (s) {
+        svg('rect', { x: x, y: p.y + 8.5, width: s, height: 4.5, rx: 2.25, 'class': 'mark' + (end ? ' end' : '') }, nodes);
+        x += s + 2.5;
+      });
+    });
+    // Repaint order: move highlighted lines above the plain ones
+    lines.querySelectorAll('.on').forEach(function (l) { lines.appendChild(l); });
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { drawTree(); }).observe($('tree'));
+  else window.addEventListener('resize', function () { drawTree(); });
+
+  // ---------- Typing area ----------
+  var pad = $('pad'), last = $('last'), handled = false;
+  function received(id, shown) {
+    var item = ITEMS[id];
+    current = item || null;
+    document.querySelectorAll('.codes li').forEach(function (li) { li.classList.toggle('on', li.dataset.id === id); });
+    drawTree(true);
+    last.textContent = '';
+    last.appendChild(el('span', '', 'Last key received:'));
+    last.appendChild(el('strong', '', shown));
+    if (item) last.appendChild(pattern(item.code));
+  }
+  function letter(ch) { if (ch === ' ') received('space', 'Space'); else received(ch.toLowerCase(), ch); }
+  pad.addEventListener('keydown', function (e) {
+    handled = true;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Enter') received('enter', 'Enter');
+    else if (e.key === 'Backspace' || e.key === 'Delete') received('delete', 'Delete');
+    else if (e.key === 'CapsLock') received('caps', 'Caps');
+    else if (e.key.length === 1) letter(e.key);
+    else handled = false;
+  });
+  // Some phones and tablets don't say which key was pressed, so read the change instead
+  pad.addEventListener('input', function (e) {
+    if (!handled) {
+      if (/^insert(Text|CompositionText)$/.test(e.inputType) && e.data) letter(e.data.slice(-1));
+      else if (/^insert(LineBreak|Paragraph)$/.test(e.inputType)) received('enter', 'Enter');
+      else if (/^delete/.test(e.inputType || '')) received('delete', 'Delete');
+    }
+    handled = false;
+  });
+  pad.addEventListener('keyup', function () { handled = false; });
+
+  $('clear').addEventListener('click', function () {
+    pad.value = '';
+    current = null;
+    document.querySelectorAll('.codes li.on').forEach(function (li) { li.classList.remove('on'); });
+    drawTree(true);
+    last.textContent = '';
+    last.appendChild(el('span', 'muted', 'The last key received will show here.'));
+    pad.focus();
+  });
+
+  // ---------- Tabs ----------
+  var tabs = [$('tab-az'), $('tab-tree')];
+  function select(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    drawTree();
+  }
+  tabs.forEach(function (tab, i) {
+    // Keep the cursor in the typing area when a tab is clicked, so the device keeps typing
+    tab.addEventListener('mousedown', function (e) { if (document.activeElement === pad) e.preventDefault(); });
+    tab.addEventListener('click', function () { select(tab); });
+    tab.addEventListener('keydown', function (e) {
+      var to = { ArrowRight: (i + 1) % 2, ArrowLeft: (i + 1) % 2, Home: 0, End: 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      select(tabs[to]); tabs[to].focus();
+    });
+  });
+  // ?tab=tree opens the page on the tree
+  if (new URLSearchParams(location.search).get('tab') === 'tree') select(tabs[1]);
+})();
+</script>
+</body>
+</html>
